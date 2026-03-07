@@ -1,0 +1,25 @@
+# Исключаем VCS и служебные каталоги IDE из docker build context.
+.git
+.gitignore
+.idea
+
+# Исключаем локальные кэши Python/pytest.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Исключаем локальные базы и runtime артефакты.
+db.sqlite3
+runserver.log
+test-results/
+staticfiles/
+
+# Исключаем виртуальные окружения.
+.venv/
+venv/
+env/
+
+# Исключаем локальные секреты.
+.env
+.env.*
+!.env.example

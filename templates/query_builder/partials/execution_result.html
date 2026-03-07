@@ -1,0 +1,39 @@
+{% if execution %}
+<div>
+    <div class="form-inline" style="margin-bottom: 8px;">
+        <span class="badge {% if execution.is_success %}success{% else %}error{% endif %}">
+            {% if execution.is_success %}Успех{% else %}Ошибка{% endif %}
+        </span>
+        <span class="small">HTTP: {{ execution.response_status|default:'—' }}</span>
+        <span class="small">Время: {{ execution.response_time_ms }} мс</span>
+    </div>
+
+    <div class="small">URL: {{ execution.final_url }}</div>
+
+    {% if execution.error_message %}
+        <div class="error-text" style="margin-top: 6px;">{{ execution.error_message }}</div>
+    {% endif %}
+
+    {% if execution.response_body %}
+        <details style="margin-top: 10px;">
+            <summary>Показать сырой JSON ответ</summary>
+            <pre style="max-height: 280px; overflow: auto; background: #f8fafc; border: 1px solid #d1d5db; padding: 8px;">{{ execution.response_body|pprint }}</pre>
+        </details>
+
+        <form method="post" action="{% url 'saved_data:save_from_execution' execution.id %}" style="margin-top: 10px; display: grid; gap: 8px;">
+            {% csrf_token %}
+            <div class="form-row">
+                <label for="dataset-name">Название сохраненных данных</label>
+                <input id="dataset-name" name="name" type="text" required>
+            </div>
+            <div class="form-row">
+                <label for="dataset-description">Описание</label>
+                <textarea id="dataset-description" name="description"></textarea>
+            </div>
+            <button type="submit">Сохранить результат в БД</button>
+        </form>
+    {% endif %}
+</div>
+{% else %}
+<div class="small">Результат выполнения запроса отсутствует.</div>
+{% endif %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Мониторинг API | OpenDota Manager{% endblock %}
+
+{% block content %}
+<section class="card" style="margin-bottom: 14px;">
+    <h2>Мониторинг лимитов и использования OpenDota API</h2>
+    <div class="builder-main-grid">
+        <div class="card" style="border: 1px solid #d1d5db;">
+            <h3>Последний час</h3>
+            <div>Всего вызовов: <b>{{ summary.last_hour.total }}</b></div>
+            <div>Успешных: <b>{{ summary.last_hour.successful }}</b></div>
+            <div>Ошибок: <b>{{ summary.last_hour.failed }}</b></div>
+            <div>Ручных: <b>{{ summary.last_hour.manual }}</b></div>
+            <div>Автоматических: <b>{{ summary.last_hour.automatic }}</b></div>
+            <div>Успешность: <b>{{ summary.last_hour.success_rate_percent }}%</b></div>
+        </div>
+
+        <div class="card" style="border: 1px solid #d1d5db;">
+            <h3>Официальные лимиты</h3>
+            <div>Источник: {{ summary.official_limits.source }}</div>
+            <div>Остаток в минуту: <b>{{ summary.official_limits.remaining_minute|default:'—' }}</b></div>
+            <div>Остаток в день: <b>{{ summary.official_limits.remaining_day|default:'—' }}</b></div>
+            <div>Получено: <b>{{ summary.official_limits.captured_at|date:"d.m.Y H:i:s"|default:'—' }}</b></div>
+        </div>
+
+        <div class="card" style="border: 1px solid #d1d5db;">
+            <h3>Производные метрики приложения</h3>
+            <div>Окно расчета: <b>{{ summary.derived.window_hours }} ч</b></div>
+            <div>Вызовов в окне: <b>{{ summary.derived.calls_in_window }}</b></div>
+            <div>Расчетная емкость/сутки: <b>{{ summary.derived.estimated_daily_capacity|default:'—' }}</b></div>
+            <div class="small" style="margin-top: 6px;">{{ summary.derived.note }}</div>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h3>Журнал обращений к OpenDota API</h3>
+    <table id="usage-logs-table" class="logs-list">
+        <thead>
+        <tr>
+            <th>Время</th>
+            <th>Тип запуска</th>
+            <th>Endpoint</th>
+            <th>URL</th>
+            <th>HTTP</th>
+            <th>Время (мс)</th>
+            <th>Успех</th>
+            <th>API key</th>
+            <th>Лимит/мин</th>
+            <th>Лимит/день</th>
+            <th>Ошибка</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for log in page_obj.object_list %}
+            <tr>
+                <td>{{ log.created_at|date:"d.m.Y H:i:s" }}</td>
+                <td>{{ log.get_run_type_display }}</td>
+                <td>{{ log.endpoint.path|default:'—' }}</td>
+                <td style="max-width: 400px; word-break: break-word;">{{ log.request_url }}</td>
+                <td>{{ log.response_status|default:'—' }}</td>
+                <td>{{ log.duration_ms }}</td>
+                <td>{% if log.success %}Да{% else %}Нет{% endif %}</td>
+                <td>{% if log.used_api_key %}Да{% else %}Нет{% endif %}</td>
+                <td>{{ log.rate_limit_remaining_minute|default:'—' }}</td>
+                <td>{{ log.rate_limit_remaining_day|default:'—' }}</td>
+                <td>{{ log.error_message|default:'—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        new DataTable("#usage-logs-table", {
+            searching: true,
+            paging: false,
+            info: false,
+            colReorder: true,
+            order: [[0, "desc"]]
+        });
+    });
+</script>
+{% endblock %}

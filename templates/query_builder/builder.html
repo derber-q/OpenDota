@@ -1,0 +1,219 @@
+﻿{% extends "base.html" %}
+{% load static query_builder_extras %}
+
+{% block title %}Генератор запросов | OpenDota Manager{% endblock %}
+
+{% block content %}
+<section class="card" style="margin-bottom: 14px;">
+    <h2>Генератор запросов OpenDota</h2>
+    <form method="get" class="form-inline">
+        <div style="min-width: 420px;">
+            {{ endpoint_form.endpoint.label_tag }}
+            {{ endpoint_form.endpoint }}
+        </div>
+        <button type="submit" class="primary">Загрузить параметры endpoint</button>
+    </form>
+    <div class="small" style="margin-top: 8px;">
+        Конструктор строится на metadata OpenDota OpenAPI. Сначала выберите endpoint, затем заполните обязательные параметры.
+    </div>
+</section>
+
+{% if selected_endpoint %}
+<section class="card" style="margin-bottom: 14px;">
+    <h3>Избранные запросы</h3>
+    <table class="favorite-list">
+        <thead>
+        <tr>
+            <th>Название</th>
+            <th>Endpoint</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for template in favorite_templates %}
+            <tr>
+                <td>{{ template.name }}</td>
+                <td>{{ template.endpoint.path }}</td>
+                <td class="form-inline">
+                    <a class="btn" href="{% url 'query_builder:apply_template' template.id %}">Применить</a>
+                    <button type="button" onclick="copyToClipboard('{{ template.preview_url|escapejs }}')">Копия</button>
+                    <form method="post" action="{% url 'query_builder:remove_template' template.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="3">Избранных шаблонов пока нет.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<form id="query-builder-form" method="post" action="{% url 'query_builder:execute' %}" data-preview-url="{% url 'query_builder:preview' %}">
+    {% csrf_token %}
+    <input type="hidden" name="endpoint_id" value="{{ selected_endpoint.id }}">
+
+    <div class="layout-grid">
+        <div>
+            <section class="card" style="margin-bottom: 14px;">
+                <h3>Предпросмотр текущего запроса</h3>
+                <div id="preview-url" class="preview-url">Ожидание заполнения параметров...</div>
+                <pre id="preview-errors" class="error-text" style="white-space: pre-wrap;"></pre>
+                <div class="form-inline" style="margin-top: 10px;">
+                    <button type="button" id="copy-preview-url">Копировать URL</button>
+                    <button type="submit" data-role="execute" class="primary">Выполнить запрос</button>
+                </div>
+
+                <details style="margin-top: 10px;">
+                    <summary>Сохранить как избранный шаблон</summary>
+                    <div style="margin-top: 8px; display: grid; gap: 8px;">
+                        <div class="form-row">
+                            <label for="template-name">Название шаблона</label>
+                            <input id="template-name" type="text" name="name" placeholder="Например: Матчи игрока за неделю">
+                        </div>
+                        <div class="form-row">
+                            <label for="template-description">Описание шаблона</label>
+                            <textarea id="template-description" name="description"></textarea>
+                        </div>
+                        <label>
+                            <input type="checkbox" name="is_favorite" value="on" checked>
+                            Добавить в избранное
+                        </label>
+                        <div class="form-inline">
+                            <button type="submit" formaction="{% url 'query_builder:save_template' %}">Сохранить шаблон</button>
+                        </div>
+                    </div>
+                </details>
+            </section>
+
+            <section class="card">
+                <h3>Аргументы</h3>
+                <div class="small" style="margin-bottom: 8px;">
+                    Endpoint: <b>{{ selected_endpoint.method }} {{ selected_endpoint.path }}</b>
+                </div>
+                <div class="small" style="margin-bottom: 12px;">
+                    {{ selected_endpoint_description }}
+                </div>
+
+                <div class="small"><b>Path аргументы</b></div>
+                <div class="param-list" style="margin-top: 8px;">
+                    {% for parameter in path_parameters %}
+                        {% include "query_builder/partials/parameter_item.html" %}
+                    {% empty %}
+                        <div class="small">Path параметров нет.</div>
+                    {% endfor %}
+                </div>
+
+                <hr>
+
+                <div class="small"><b>Query аргументы</b></div>
+                <div class="param-list" style="margin-top: 8px;">
+                    {% for parameter in query_parameters %}
+                        {% include "query_builder/partials/parameter_item.html" %}
+                    {% empty %}
+                        <div class="small">Query параметров нет.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <aside class="card">
+            <h3>Параметры (справка)</h3>
+            <div class="small">
+                Этот блок показывает все возможные параметры для выбранного endpoint-а.
+            </div>
+            <div class="small" style="margin-top: 8px;">
+                Path: <b>{{ path_parameters|length }}</b>, Query: <b>{{ query_parameters|length }}</b>
+            </div>
+
+            <hr>
+
+            <div class="small"><b>Path</b></div>
+            <ul class="parameter-reference-list">
+                {% for parameter in path_parameters %}
+                    <li>
+                        <b>{{ parameter.name }}</b>
+                        {% if parameter.required %}
+                            <span class="badge">required</span>
+                        {% endif %}
+                        <div class="small">{{ parameter.ui_description_ru|default:parameter.description_ru|default:parameter.description|default:'Описание отсутствует' }}</div>
+                    </li>
+                {% empty %}
+                    <li class="small">Path параметров нет.</li>
+                {% endfor %}
+            </ul>
+
+            <div class="small" style="margin-top: 8px;"><b>Query</b></div>
+            <ul class="parameter-reference-list">
+                {% for parameter in query_parameters %}
+                    <li>
+                        <b>{{ parameter.name }}</b>
+                        {% if parameter.required %}
+                            <span class="badge">required</span>
+                        {% endif %}
+                        <div class="small">{{ parameter.ui_description_ru|default:parameter.description_ru|default:parameter.description|default:'Описание отсутствует' }}</div>
+                    </li>
+                {% empty %}
+                    <li class="small">Query параметров нет.</li>
+                {% endfor %}
+            </ul>
+        </aside>
+    </div>
+</form>
+
+<section class="card" style="margin-top: 14px;">
+    <h3>Результат выполнения</h3>
+    {% if selected_execution %}
+        {% include "query_builder/partials/execution_result.html" with execution=selected_execution save_dataset_form=save_dataset_form %}
+    {% else %}
+        <div class="small">После выполнения запроса здесь появится результат и форма сохранения в БД.</div>
+    {% endif %}
+</section>
+
+<div id="import-modal" class="card" hidden data-extract-url="{% url 'saved_data:extract_values' %}" style="margin-top: 14px; max-width: 740px;">
+    <h3>Импорт аргументов из БД</h3>
+    <input type="hidden" name="target_param_id" value="">
+    <div class="form-row">
+        <label>Сохранённый результат</label>
+        <select name="dataset_id">
+            {% for dataset in import_datasets %}
+                <option value="{{ dataset.id }}">{{ dataset.name }} ({{ dataset.created_at|date:'d.m.Y H:i' }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-row">
+        <label>JSON путь</label>
+        <input type="text" name="json_path" placeholder="Пример: players[*].account_id">
+    </div>
+    <div class="form-row">
+        <label>Ожидаемый тип</label>
+        <select name="expected_type">
+            <option value="string">Строка</option>
+            <option value="integer">Целое число</option>
+            <option value="number">Число</option>
+            <option value="boolean">Булево</option>
+            <option value="array">Массив</option>
+        </select>
+    </div>
+    <div class="import-message small"></div>
+    <div class="form-inline">
+        <button type="button" id="import-fetch-values" class="primary">Извлечь и подставить</button>
+        <button type="button" class="js-close-import">Закрыть</button>
+    </div>
+</div>
+
+{{ prefill_values_json|json_script:"prefill-values-json" }}
+{% else %}
+<section class="card">
+    <h3>Параметры endpoint-а пока не выбраны</h3>
+    <p>Выберите endpoint в верхней форме, чтобы открыть пошаговую сборку запроса с валидацией.</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/query_builder.js' %}"></script>
+{% endblock %}

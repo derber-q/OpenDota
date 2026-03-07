@@ -1,0 +1,116 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenDota API",
+    "version": "test-1.0"
+  },
+  "components": {
+    "parameters": {
+      "accountId": {
+        "name": "account_id",
+        "in": "path",
+        "required": true,
+        "description": "Player account id",
+        "schema": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/players/{account_id}/matches": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/accountId"
+        }
+      ],
+      "get": {
+        "operationId": "get_players_account_id_matches",
+        "summary": "Player matches",
+        "description": "Returns player matches",
+        "tags": [
+          "players"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows count",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort mode",
+            "schema": {
+              "type": "string",
+              "enum": ["date", "match_id"]
+            }
+          },
+          {
+            "name": "hero_id",
+            "in": "query",
+            "required": false,
+            "description": "Hero ids",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "match_id": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/heroes": {
+      "get": {
+        "operationId": "get_heroes",
+        "summary": "Heroes",
+        "description": "Returns heroes",
+        "tags": [
+          "heroes"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

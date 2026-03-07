@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Сохранённые данные | OpenDota Manager{% endblock %}
+
+{% block content %}
+<section class="card" style="margin-bottom: 14px;">
+    <h2>Сохранённые данные</h2>
+    <form method="get" class="form-inline">
+        <div style="min-width: 280px;">
+            {{ filter_form.search.label_tag }}
+            {{ filter_form.search }}
+        </div>
+        <div style="min-width: 240px;">
+            {{ filter_form.ordering.label_tag }}
+            {{ filter_form.ordering }}
+        </div>
+        <button type="submit" class="primary">Применить</button>
+    </form>
+</section>
+
+<section class="card">
+    <table id="dataset-table" class="dataset-list">
+        <thead>
+        <tr>
+            <th>Название</th>
+            <th>Дата/время</th>
+            <th>Тип запуска</th>
+            <th>Текст запроса</th>
+            <th>Открыть</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for dataset in datasets %}
+            <tr>
+                <td>{{ dataset.name }}</td>
+                <td data-order="{{ dataset.created_at|date:'U' }}">{{ dataset.created_at|date:"d.m.Y H:i:s" }}</td>
+                <td>
+                    {% if dataset.source_type == 'manual' %}
+                        Ручной
+                    {% else %}
+                        Автоматический
+                    {% endif %}
+                </td>
+                <td style="max-width: 460px; word-break: break-word;">{{ dataset.query_text }}</td>
+                <td>
+                    <a class="btn primary" href="{% url 'saved_data:detail' dataset.id %}">Открыть</a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="5">Сохраненные данные отсутствуют.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const table = new DataTable("#dataset-table", {
+            searching: true,
+            paging: true,
+            info: true,
+            colReorder: true,
+            order: [[1, "desc"]],
+            language: {
+                search: "Поиск по таблице:",
+                lengthMenu: "Показывать _MENU_ строк",
+                info: "Показаны _START_ - _END_ из _TOTAL_",
+                paginate: {
+                    first: "Первая",
+                    previous: "Назад",
+                    next: "Вперед",
+                    last: "Последняя"
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

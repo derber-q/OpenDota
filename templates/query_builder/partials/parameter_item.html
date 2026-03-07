@@ -1,0 +1,129 @@
+{% load query_builder_extras %}
+{% with frontend_constraints=frontend_constraint_map|get_item:parameter.id %}
+<div class="param-item {% if parameter.required %}required{% endif %}"
+     data-param-id="{{ parameter.id }}"
+     data-required="{{ parameter.required|yesno:'1,0' }}"
+     data-conflicts="{% if frontend_constraints %}{{ frontend_constraints.conflicts_ids }}{% endif %}"
+     data-requires="{% if frontend_constraints %}{{ frontend_constraints.requires_ids }}{% endif %}">
+    <div class="param-title">{{ parameter.name }}</div>
+    <div class="param-meta">
+        {% if parameter.location == 'path' %}
+            Path параметр
+        {% else %}
+            Query параметр
+        {% endif %}
+        | Тип: {{ parameter.data_type }}
+        {% if parameter.allow_multiple %}| Множественные значения{% endif %}
+        {% if parameter.required %}| Обязательный{% endif %}
+    </div>
+    <div class="small">
+        {{ parameter.ui_description_ru|default:parameter.description_ru|default:parameter.description|default:'Описание отсутствует' }}
+    </div>
+
+    {% if parameter.enum_values %}
+        <div class="small">Допустимые значения: {{ parameter.enum_values|join:', ' }}</div>
+    {% endif %}
+
+    <div class="js-param-values" style="margin-top: 8px; display: grid; gap: 6px;">
+        {% if parameter.allow_multiple %}
+            <div class="js-value-row form-inline">
+                {% if parameter.data_type == 'integer' %}
+                    <input data-param-input type="number" step="1" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                {% elif parameter.data_type == 'number' %}
+                    <input data-param-input type="number" step="any" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                {% elif parameter.data_type == 'boolean' %}
+                    <select data-param-input name="param_{{ parameter.id }}">
+                        <option value="">Не выбрано</option>
+                        <option value="true">true</option>
+                        <option value="false">false</option>
+                    </select>
+                {% else %}
+                    <input data-param-input type="text" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                {% endif %}
+                <button type="button" class="js-remove-value">Удалить</button>
+            </div>
+            <template class="js-multi-template">
+                <div class="js-value-row form-inline">
+                    {% if parameter.data_type == 'integer' %}
+                        <input data-param-input type="number" step="1" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                    {% elif parameter.data_type == 'number' %}
+                        <input data-param-input type="number" step="any" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                    {% elif parameter.data_type == 'boolean' %}
+                        <select data-param-input name="param_{{ parameter.id }}">
+                            <option value="">Не выбрано</option>
+                            <option value="true">true</option>
+                            <option value="false">false</option>
+                        </select>
+                    {% else %}
+                        <input data-param-input type="text" name="param_{{ parameter.id }}" placeholder="Введите значение">
+                    {% endif %}
+                    <button type="button" class="js-remove-value">Удалить</button>
+                </div>
+            </template>
+        {% elif parameter.enum_values %}
+            <div class="js-value-row form-inline">
+                <select data-param-input name="param_{{ parameter.id }}">
+                    <option value="">Не выбрано</option>
+                    {% for enum_value in parameter.enum_values %}
+                        <option value="{{ enum_value }}">{{ enum_value }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% elif parameter.data_type == 'integer' %}
+            <div class="js-value-row form-inline">
+                <input data-param-input type="number" step="1" name="param_{{ parameter.id }}" placeholder="Введите целое число">
+            </div>
+        {% elif parameter.data_type == 'number' %}
+            <div class="js-value-row form-inline">
+                <input data-param-input type="number" step="any" name="param_{{ parameter.id }}" placeholder="Введите число">
+            </div>
+        {% elif parameter.data_type == 'boolean' %}
+            <div class="js-value-row form-inline">
+                <select data-param-input name="param_{{ parameter.id }}">
+                    <option value="">Не выбрано</option>
+                    <option value="true">true</option>
+                    <option value="false">false</option>
+                </select>
+            </div>
+        {% else %}
+            <div class="js-value-row form-inline">
+                <input data-param-input type="text" name="param_{{ parameter.id }}" placeholder="Введите значение">
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="form-inline" style="margin-top: 8px;">
+        {% if parameter.allow_multiple %}
+            <button type="button" class="js-add-value">Добавить аргумент</button>
+        {% endif %}
+        <button type="button" class="js-open-import" data-param-id="{{ parameter.id }}">Импортировать из БД</button>
+    </div>
+
+    {% with constraint_info=constraints_map|get_item:parameter.id %}
+        {% if constraint_info and constraint_info.conflicts %}
+            <div class="small" style="margin-top: 6px; color: #b42318;">
+                Конфликты:
+                {% for item in constraint_info.conflicts %}
+                    {% if item.message %}
+                        {{ item.message }}{% if not forloop.last %}; {% endif %}
+                    {% else %}
+                        параметр #{{ item.target_id }}{% if not forloop.last %}; {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if constraint_info and constraint_info.requires %}
+            <div class="small" style="margin-top: 4px; color: #6b7280;">
+                Зависимости:
+                {% for item in constraint_info.requires %}
+                    {% if item.message %}
+                        {{ item.message }}{% if not forloop.last %}; {% endif %}
+                    {% else %}
+                        параметр #{{ item.target_id }}{% if not forloop.last %}; {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+</div>
+{% endwith %}
